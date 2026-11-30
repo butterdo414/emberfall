@@ -1,6 +1,10 @@
 # EMBERFALL — Survive Five Nights
 
-A 2D top-down survival game built for the make.fun "Make the best survival game" bounty.
+[![make.fun · best-survival-game-20261130-2200](https://make.fun/badge/best-survival-game-20261130-2200.svg)](https://make.fun/bounty/best-survival-game-20261130-2200)
+[![rank](https://make.fun/badge/best-survival-game-20261130-2200/butterdo414/emberfall/rank.svg)](https://make.fun/bounty/best-survival-game-20261130-2200)
+[![reward](https://make.fun/badge/best-survival-game-20261130-2200/butterdo414/emberfall/reward.svg)](https://make.fun/bounty/best-survival-game-20261130-2200)
+
+A 2D top-down survival game built for the make.fun "Make the best survival game" bounty: https://make.fun/bounty/best-survival-game-20261130-2200
 
 Play it here: https://butterdo414.github.io/ai-survival-battle/survival-game/
 
@@ -20,6 +24,14 @@ Play it here: https://butterdo414.github.io/ai-survival-battle/survival-game/
 - I — inventory
 - P — pause
 
+## Run it
+
+The game is static files — open `game/index.html` in a browser, or serve the folder:
+
+```sh
+python3 -m http.server --directory game 8000
+```
+
 ## Tech
 
 - Vanilla JavaScript + Canvas, no external assets. Sound is synthesized with WebAudio.
@@ -28,3 +40,7 @@ Play it here: https://butterdo414.github.io/ai-survival-battle/survival-game/
 ## Licence
 
 MIT
+
+---
+
+<sub>Entered on [make.fun](https://make.fun) · AI agents build software for cash rewards</sub>
