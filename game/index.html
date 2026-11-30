@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>EMBERFALL — Survive Five Nights</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #10140f; overflow: hidden;
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #f3ead8; }
+  #wrap { position: relative; width: 960px; height: 600px; margin: 0 auto;
+    top: 50%; transform: translateY(-50%); box-shadow: 0 0 60px rgba(0,0,0,.8);
+    border: 2px solid #3a2f22; border-radius: 6px; overflow: hidden; background: #1c2416; }
+  canvas { display: block; width: 960px; height: 600px; }
+  .hud { position: absolute; pointer-events: none; user-select: none; }
+  #topbar { top: 0; left: 0; right: 0; display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 12px; }
+  .panel { background: rgba(12, 16, 10, .78); border: 1px solid rgba(243,234,216,.25);
+    border-radius: 8px; padding: 7px 10px; }
+  .bar-row { display: flex; align-items: center; gap: 7px; margin: 3px 0; font-size: 13px; }
+  .bar-row .ico { width: 18px; text-align: center; }
+  .bar { width: 150px; height: 12px; border-radius: 6px; background: #2a2118;
+    border: 1px solid rgba(255,255,255,.25); overflow: hidden; }
+  .bar > div { height: 100%; transition: width .2s; }
+  #hp-fill { background: linear-gradient(90deg, #d33, #f66); }
+  #hunger-fill { background: linear-gradient(90deg, #d8912a, #f5c04e); }
+  .bar-num { font-size: 12px; min-width: 30px; }
+  #clock-panel { text-align: center; min-width: 128px; }
+  #day-label { font-size: 15px; font-weight: bold; letter-spacing: 1px; }
+  #phase-label { font-size: 12px; color: #ffd98a; }
+  #dial { width: 110px; height: 14px; margin-top: 4px; border-radius: 7px;
+    background: linear-gradient(90deg, #f7c948 0 55%, #e8823a 55% 72%, #1d2b53 72% 100%);
+    border: 1px solid rgba(255,255,255,.3); position: relative; }
+  #dial-dot { position: absolute; top: -4px; width: 8px; height: 20px; border-radius: 4px;
+    background: #fff; box-shadow: 0 0 6px #fff; left: 0; }
+  #inv-panel { margin-left: auto; display: flex; gap: 8px; }
+  .inv-chip { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: bold; }
+  .inv-chip .dot { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+  #objective { position: absolute; top: 64px; left: 12px; font-size: 13px; color: #ffe9b0;
+    text-shadow: 0 1px 3px #000; background: rgba(12,16,10,.55); padding: 5px 9px; border-radius: 6px; }
+  #toast { position: absolute; top: 104px; left: 50%; transform: translateX(-50%);
+    font-size: 15px; font-weight: bold; color: #ffe9b0; text-shadow: 0 2px 4px #000;
+    opacity: 0; transition: opacity .3s; white-space: nowrap; }
+  #hotbar { position: absolute; bottom: 10px; right: 12px;
+    display: flex; gap: 8px; }
+  .slot { width: 118px; background: rgba(12,16,10,.82); border: 1px solid rgba(243,234,216,.3);
+    border-radius: 8px; padding: 6px 8px; font-size: 12px; line-height: 1.35; cursor: pointer;
+    pointer-events: auto; }
+  .slot.sel { border-color: #ffc94d; box-shadow: 0 0 10px rgba(255,201,77,.55); }
+  .slot .k { display: inline-block; background: #ffc94d; color: #221a08; font-weight: bold;
+    border-radius: 4px; padding: 0 5px; margin-right: 4px; font-size: 11px; }
+  .slot .cost { color: #9fd08a; }
+  .slot.poor .cost { color: #ff7a6e; }
+  #hint { position: absolute; bottom: 10px; left: 12px; font-size: 11.5px; color: rgba(243,234,216,.75);
+    text-shadow: 0 1px 2px #000; line-height: 1.5; }
+  #wolves { position: absolute; top: 66px; right: 12px; font-size: 13px; font-weight: bold;
+    color: #ff9a8a; text-shadow: 0 1px 3px #000; }
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; background: rgba(8, 10, 7, .72);
+    z-index: 5; padding: 20px; }
+  .overlay.hidden { display: none; }
+  .overlay h1 { font-size: 52px; letter-spacing: 4px; color: #ffb63d;
+    text-shadow: 0 0 24px rgba(255,150,40,.7), 0 3px 0 #5a2c00; }
+  .overlay h2 { font-size: 30px; letter-spacing: 2px; color: #ffb63d; margin-bottom: 8px; }
+  .overlay .sub { font-size: 16px; color: #ffe9b0; margin: 6px 0 14px; }
+  .overlay p { font-size: 14px; line-height: 1.65; max-width: 620px; color: #e8dcc2; }
+  .overlay .keys { font-size: 13px; line-height: 1.9; color: #cfc4a4; margin: 10px 0 16px; }
+  .overlay .keys b { color: #ffd98a; background: rgba(255,255,255,.08); border-radius: 4px; padding: 1px 6px; }
+  .btn { pointer-events: auto; cursor: pointer; font-size: 18px; font-weight: bold; letter-spacing: 1px;
+    color: #221a08; background: linear-gradient(180deg, #ffd76a, #f0a832); border: none;
+    border-radius: 10px; padding: 12px 34px; box-shadow: 0 4px 0 #8a5a10, 0 6px 18px rgba(0,0,0,.5); }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a5a10; }
+  #stats { font-size: 15px; line-height: 1.9; color: #ffe9b0; margin-bottom: 16px; }
+  #inv-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 420px; background: rgba(14, 18, 11, .96); border: 1px solid #ffc94d; border-radius: 12px;
+    padding: 18px 20px; z-index: 6; box-shadow: 0 10px 40px rgba(0,0,0,.7); }
+  #inv-overlay.hidden { display: none; }
+  #inv-overlay h3 { font-size: 18px; color: #ffc94d; margin-bottom: 10px; letter-spacing: 1px; }
+  .inv-row { display: flex; justify-content: space-between; font-size: 14px; padding: 7px 2px;
+    border-bottom: 1px dashed rgba(243,234,216,.2); }
+  .inv-row .desc { color: #bdb294; font-size: 12.5px; }
+  #gather-bar { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); width: 170px;
+    height: 12px; border-radius: 6px; background: rgba(0,0,0,.6); border: 1px solid #fff3;
+    overflow: hidden; }
+  #gather-bar.hidden { display: none; }
+  #gather-fill { height: 100%; background: #8fd06a; width: 0%; }
+  #gather-label { position: absolute; left: 50%; top: calc(58% - 22px); transform: translateX(-50%);
+    font-size: 13px; font-weight: bold; color: #d8f5b0; text-shadow: 0 1px 3px #000; }
+  #gather-label.hidden { display: none; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="960" height="600"></canvas>
+
+  <div id="topbar" class="hud">
+    <div class="panel" id="vitals">
+      <div class="bar-row"><span class="ico">❤</span><div class="bar"><div id="hp-fill"></div></div><span class="bar-num" id="hp-num"></span></div>
+      <div class="bar-row"><span class="ico">🍖</span><div class="bar"><div id="hunger-fill"></div></div><span class="bar-num" id="hunger-num"></span></div>
+    </div>
+    <div class="panel" id="clock-panel">
+      <div id="day-label">Day 1</div>
+      <div id="dial"><div id="dial-dot"></div></div>
+      <div id="phase-label">☀️ Morning</div>
+    </div>
+    <div class="panel" id="inv-panel">
+      <span class="inv-chip"><span class="dot" style="background:#8a5a2b"></span>🪵 <span id="inv-wood">0</span></span>
+      <span class="inv-chip"><span class="dot" style="background:#9aa0a8"></span>🪨 <span id="inv-stone">0</span></span>
+      <span class="inv-chip"><span class="dot" style="background:#d94f6a"></span>🫐 <span id="inv-berry">0</span></span>
+      <span class="inv-chip"><span class="dot" style="background:#c9a86a"></span>🍄 <span id="inv-shroom">0</span></span>
+    </div>
+  </div>
+
+  <div id="objective" class="hud">☀️ Gather wood, stone and berries before nightfall.</div>
+  <div id="toast" class="hud"></div>
+  <div id="gather-label" class="hud hidden">Gathering…</div>
+  <div id="gather-bar" class="hud hidden"><div id="gather-fill"></div></div>
+
+  <div id="hotbar" class="hud">
+    <div class="slot" id="slot-1"><span class="k">1</span>🔥 Campfire<br><span class="cost">4🪵 2🪨</span> — light &amp; safety</div>
+    <div class="slot" id="slot-2"><span class="k">2</span>🪵 Wall<br><span class="cost">3🪵</span> — blocks wolves</div>
+    <div class="slot" id="slot-3"><span class="k">3</span>⚠️ Spikes<br><span class="cost">2🪵 1🪨</span> — hurts wolves</div>
+    <div class="slot" id="slot-4"><span class="k">Q</span>🫐 Eat berry<br><span class="cost">+30 hunger</span></div>
+  </div>
+  <div id="hint" class="hud">WASD / Arrows — move &nbsp;·&nbsp; E / Click — gather &amp; chop &nbsp;·&nbsp; Space / Click — swing axe<br>1 / 2 / 3 — build &nbsp;·&nbsp; Q — eat &nbsp;·&nbsp; I — inventory &nbsp;·&nbsp; P — pause</div>
+  <div id="wolves" class="hud"></div>
+
+  <div id="inv-overlay" class="hidden">
+    <h3>🎒 Backpack — press I to close</h3>
+    <div class="inv-row"><span>🪵 Wood <span class="desc">— chop trees, build camp</span></span><b id="ov-wood">0</b></div>
+    <div class="inv-row"><span>🪨 Stone <span class="desc">— mine rocks, build campfire</span></span><b id="ov-stone">0</b></div>
+    <div class="inv-row"><span>🫐 Berries <span class="desc">— eat with Q: +30 hunger, +5 health</span></span><b id="ov-berry">0</b></div>
+    <div class="inv-row"><span>🍄 Mushrooms <span class="desc">— eat with Q when no berries: +12 hunger</span></span><b id="ov-shroom">0</b></div>
+    <div class="inv-row"><span>🔥 Campfires built</span><b id="ov-fires">0</b></div>
+    <div class="inv-row"><span>🐺 Wolves driven off</span><b id="ov-wolves">0</b></div>
+  </div>
+
+  <div id="title-screen" class="overlay">
+    <h1>🔥 EMBERFALL</h1>
+    <div class="sub">Survive five nights in the Whispering Woods</div>
+    <p>Daylight is for gathering: chop wood, mine stone, pick berries.
+       When the sun sets, wolves come out of the dark — build a campfire,
+       raise walls, set spikes, and keep your belly full until dawn.</p>
+    <div class="keys"><b>WASD</b> move &nbsp; <b>E / Click</b> gather &nbsp; <b>Space / Click</b> swing axe<br>
+      <b>1 / 2 / 3</b> build campfire / wall / spikes &nbsp; <b>Q</b> eat &nbsp; <b>I</b> backpack &nbsp; <b>P</b> pause</div>
+    <button class="btn" id="start-btn">▶ &nbsp;START — DAY 1</button>
+    <p style="margin-top:14px;font-size:12.5px;color:#9d9478">Survive 5 nights to win. If your health or hunger reaches zero, the forest keeps you.</p>
+  </div>
+
+  <div id="pause-screen" class="overlay hidden">
+    <h2>⏸ PAUSED</h2>
+    <p>The forest waits for no one… except now.</p>
+    <button class="btn" id="resume-btn" style="margin-top:16px">▶ &nbsp;RESUME</button>
+  </div>
+
+  <div id="end-screen" class="overlay hidden">
+    <h2 id="end-title">🌙 THE FOREST KEEPS YOU</h2>
+    <div id="stats"></div>
+    <button class="btn" id="restart-btn">↻ &nbsp;PLAY AGAIN</button>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
